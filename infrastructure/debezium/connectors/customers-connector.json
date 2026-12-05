@@ -1,0 +1,20 @@
+{
+  "name": "customers-connector",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "database.hostname": "postgres",
+    "database.port": "5432",
+    "database.user": "admin",
+    "database.password": "adminpassword",
+    "database.dbname": "fraudlens",
+    "topic.prefix": "fraudlens",
+    "table.include.list": "public.customers",
+    "plugin.name": "pgoutput",
+    "publication.name": "customers_publication",
+    "slot.name": "customers_slot",
+    "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "key.converter.schemas.enable": "false",
+    "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter.schemas.enable": "false"
+  }
+}
