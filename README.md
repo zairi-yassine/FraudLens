@@ -78,3 +78,10 @@ FraudLens/
 ├── spark/                  # Jobs Spark (Batch, Streaming, Couches Delta)
 ├── src/bigdata/            # Code source principal (modules Python réutilisables)
 └── tests/                  # Tests unitaires et d'intégration
+
+
+Kafka (Le broker) : Il tourne sur le port 9092 (interne) et 29092 (externe). Pour voir les topics en ligne de commande:
+docker exec -it fraudlens_kafka kafka-topics --list --bootstrap-server localhost:9092
+
+Debezium / Kafka Connect : C'est une API REST, pas une page web. Pour voir si ton connecteur customers tourne :
+curl http://localhost:8083/connectors

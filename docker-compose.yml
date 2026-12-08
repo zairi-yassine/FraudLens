@@ -38,6 +38,7 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
     command:
       - postgres
       - -c
@@ -72,6 +73,18 @@ services:
     volumes:
       - minio_data:/data
 
+  minio-init:
+    image: cgr.dev/chainguard/minio:latest
+    container_name: fraudlens_minio_init
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      sleep 5;
+      /usr/bin/mc alias set myminio http://minio:9000 minioadmin minioadmin;
+      /usr/bin/mc mb myminio/fraudlens --ignore-existing;
+      exit 0;
+      "
   # =====================================================
   # 3. ZOOKEEPER
   # =====================================================
@@ -143,6 +156,41 @@ services:
 
       KEY_CONVERTER_SCHEMAS_ENABLE: "false"
       VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
+
+
+
+  # =====================================================
+  # 5.1 DEBEZIUM UI
+  # =====================================================
+
+  debezium-ui:
+    image: quay.io/debezium/debezium-ui:latest
+    container_name: fraudlens_debezium_ui
+    ports:
+      - "8086:8080" # On utilise le port 8086 car 8080 est pris par Airflow
+    environment:
+      - KAFKA_CONNECT_URIS=http://kafka-connect:8083 # L'adresse interne de ton Kafka Connect
+    depends_on:
+      - kafka-connect
+
+
+  # =====================================================
+  # 5.1 KAFKA UI
+  # =====================================================
+  # =====================================================
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: fraudlens_kafka_ui
+    depends_on:
+      - kafka
+    ports:
+      - "8085:8080" # On utilise le port 8085 en local car 8080 est pris par Airflow
+    environment:
+      KAFKA_CLUSTERS_0_NAME: FraudLens-Local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092 # On utilise le port interne Docker
+      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181
+      DYNAMIC_CONFIG_ENABLED: 'true'
 
   # =====================================================
   # 6. SPARK MASTER

@@ -9,8 +9,11 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     "confluent-kafka>=2.16.2",
+    "delta>=0.4.2",
+    "faker>=40.69.0",
     "pandas>=3.1.2",
     "pathlib>=1.0.1",
+    "psycopg2-binary>=2.9.13",
     "pyspark>=4.3.0",
 ]
 
