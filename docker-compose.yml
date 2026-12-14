@@ -15,6 +15,7 @@ x-airflow-common: &airflow-common
     - ./orchestration/dags:/opt/airflow/dags
     - ./spark:/opt/airflow/spark
     - ./logs:/opt/airflow/logs
+    - /var/run/docker.sock:/var/run/docker.sock
   user: "${AIRFLOW_UID:-50000}:0"
   depends_on:
     postgres:
@@ -30,6 +31,7 @@ services:
     image: postgres:15
     container_name: fraudlens_postgres
     restart: unless-stopped
+    network_mode: fraudlens_default
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -38,7 +40,7 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./infrastructure/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./infrastructure/postgres:/docker-entrypoint-initdb.d
     command:
       - postgres
       - -c
@@ -209,8 +211,11 @@ services:
       SPARK_RPC_ENCRYPTION_ENABLED: "no"
       SPARK_LOCAL_STORAGE_ENCRYPTION_ENABLED: "no"
       SPARK_SSL_ENABLED: "no"
-      HADOOP_USER_NAME : spark
-
+      HADOOP_USER_NAME: spark
+      SPARK_WORKER_MEMORY: 4G  
+      SPARK_EXECUTOR_MEMORY: 4G 
+      SPARK_DRIVER_MEMORY: 2G 
+    
     ports:
       - "8082:8080"
       - "7077:7077"
@@ -231,7 +236,7 @@ services:
     environment:
       SPARK_MODE: worker
       SPARK_MASTER_URL: spark://spark-master:7077
-      SPARK_WORKER_MEMORY: 2G
+      SPARK_WORKER_MEMORY: 4G
       SPARK_WORKER_CORES: 2
       SPARK_RPC_AUTHENTICATION_ENABLED: "no"
       SPARK_RPC_ENCRYPTION_ENABLED: "no"
@@ -241,6 +246,22 @@ services:
       - ./spark:/opt/bitnami/spark/jobs
     depends_on:
       - spark-master
+
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.13.2
+    container_name: fraudlens_mlflow
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlruns:/mlflow/mlruns
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --default-artifact-root /mlflow/mlruns
+
 
   # =====================================================
   # 8. AIRFLOW INITIALIZATION
@@ -321,6 +342,7 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
     volumes:
       - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning 
     depends_on:
       - postgres
 

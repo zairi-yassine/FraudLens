@@ -18,7 +18,7 @@ def main():
         print(f"Fichier introuvable : {CSV_PATH}")
         return
 
-    # AJOUT IMPORTANT : sep=';' car ton fichier utilise des points-virgules
+    # AJOUT IMPORTANT : sep=';' car mon fichier utilise des points-virgules
     df = pd.read_csv(CSV_PATH, sep=';')
     print(f"Début de l'envoi de {len(df)} transactions...")
 
@@ -26,11 +26,10 @@ def main():
         for idx, row in df.iterrows():
             payload = {
                 "transaction_id": str(row["txn_id"]),
-                # On utilise le card_id comme lien vers le client (1, 2, 3...)
                 "customer_id": str(row["card_id"]), 
                 "merchant_id": int(row["merchant_id"]),
                 "amount": float(row["amount"]),
-                "timestamp": str(row["txn_time"]),
+                "timestamp": datetime.now().isoformat(),
                 "currency": str(row["currency"]),
                 "channel": str(row["channel"]),
                 "country": str(row["entry_country"]),
@@ -46,7 +45,7 @@ def main():
                 value=json.dumps(payload).encode('utf-8')
             )
             producer.poll(0)
-            time.sleep(0.05) # 20 tx/s
+            time.sleep(0.001)
 
             if (idx + 1) % 1000 == 0:
                 print(f"{idx + 1} transactions envoyées...")

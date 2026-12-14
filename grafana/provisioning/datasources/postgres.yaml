@@ -1,0 +1,13 @@
+apiVersion: 1
+
+datasources:
+  - name: FraudLens-Postgres
+    type: postgres
+    url: postgres:5432
+    user: admin
+    secureJsonData:
+      password: adminpassword
+    jsonData:
+      database: fraudlens
+      sslmode: 'disable' # <-- C'est ici qu'on force le mode
+      postgresVersion: 1500

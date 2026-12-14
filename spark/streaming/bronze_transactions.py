@@ -19,22 +19,22 @@ spark = SparkSession.builder \
 spark.sparkContext.setLogLevel("WARN")
 
 # ==========================================
-# DÉFINITION DU SCHÉMA (Basé sur ton JSON)
+# DÉFINITION DU SCHÉMA (Basé sur mon nouveau producer.py)
 # ==========================================
-# On reconstruit dynamiquement les champs V1 à V28
-schema_fields = [
+json_schema = StructType([
     StructField("transaction_id", StringType(), True),
     StructField("customer_id", StringType(), True),
+    StructField("merchant_id", IntegerType(), True),
     StructField("amount", FloatType(), True),
     StructField("timestamp", StringType(), True),
-    StructField("is_fraud", IntegerType(), True),
-    StructField("time_elapsed", FloatType(), True)
-]
-
-for i in range(1, 29):
-    schema_fields.append(StructField(f"V{i}", FloatType(), True))
-
-json_schema = StructType(schema_fields)
+    StructField("currency", StringType(), True),
+    StructField("channel", StringType(), True),
+    StructField("country", StringType(), True),
+    StructField("txns_last_1h", FloatType(), True),
+    StructField("km_from_last", FloatType(), True),
+    StructField("is_declined", IntegerType(), True),
+    StructField("is_fraud", IntegerType(), True)
+])
 
 # ==========================================
 # LECTURE DE KAFKA
@@ -44,6 +44,7 @@ df_kafka = spark.readStream \
     .option("kafka.bootstrap.servers", "kafka:29092") \
     .option("subscribe", "transactions_topic") \
     .option("startingOffsets", "earliest") \
+    .option("maxOffsetsPerTrigger", 10000) \
     .load()
 
 # Le message Kafka arrive sous forme de bytes dans la colonne "value"
@@ -58,7 +59,7 @@ df_parsed = df_kafka.select(
 query = df_parsed.writeStream \
     .format("delta") \
     .outputMode("append") \
-    .option("checkpointLocation", "s3a://fraudlens/checkpoints/bronze_transactions") \
+    .option("checkpointLocation", "s3a://fraudlens/checkpoints/bronze_transactions_v2") \
     .start("s3a://fraudlens/bronze/transactions")
 
 print("Le job Spark Streaming tourne... Attente de données de Kafka.")

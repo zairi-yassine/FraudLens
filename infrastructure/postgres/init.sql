@@ -1,4 +1,4 @@
--- Création de la table des clients (basée sur ton fichier customers.csv)
+-- 1. Création de la table
 CREATE TABLE IF NOT EXISTS customers (
     customer_id INT PRIMARY KEY,
     full_name VARCHAR(150),
@@ -9,9 +9,8 @@ CREATE TABLE IF NOT EXISTS customers (
     joined_on DATE
 );
 
--- Insertion de 2 lignes pour le test (Debezium captera ça au démarrage)
-INSERT INTO customers (customer_id, full_name, date_of_birth, country, city, risk_segment, joined_on) 
-VALUES 
-(1001, 'Test User 1', '1990-01-01', 'Morocco', 'Casablanca', 'low', '2023-01-01'),
-(1002, 'Test User 2', '1985-05-15', 'France', 'Paris', 'high', '2023-02-01')
-ON CONFLICT (customer_id) DO NOTHING;
+-- 2. Importation automatique du CSV
+-- Le chemin /docker-entrypoint-initdb.d/ correspond au dossier monté
+COPY customers(customer_id, full_name, date_of_birth, country, city, risk_segment, joined_on)
+FROM '/docker-entrypoint-initdb.d/customers.csv'
+DELIMITER ',' CSV HEADER;
