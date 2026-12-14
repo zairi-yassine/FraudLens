@@ -31,6 +31,7 @@ import os
 from datetime import datetime, timedelta, timezone
 
 from airflow import DAG
+from airflow.models.baseoperator import chain
 from airflow.providers.docker.operators.docker import DockerOperator
 from docker.types import Mount
 
@@ -155,7 +156,10 @@ with DAG(
     # Bronze (transactions + customers) in parallel,
     # then Silver (transactions + customers) in parallel,
     # then Gold -> Export -> ML.
-    [run_bronze_transactions, run_bronze_customers] >> [
-        run_silver_transactions,
-        run_silver_customers,
-    ] >> run_gold >> run_export >> run_ml
+    chain(
+        [run_bronze_transactions, run_bronze_customers],
+        [run_silver_transactions, run_silver_customers],
+        run_gold,
+        run_export,
+        run_ml,
+    )
