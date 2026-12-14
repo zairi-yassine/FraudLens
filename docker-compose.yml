@@ -31,7 +31,6 @@ services:
     image: postgres:15
     container_name: fraudlens_postgres
     restart: unless-stopped
-    network_mode: fraudlens_default
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
