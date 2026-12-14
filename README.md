@@ -1,5 +1,4 @@
 <div align="center">
-  <!-- Remplace ce lien par le chemin de ton logo une fois ajouté dans docs/assets/ -->
   <img src="docs/assets/logo.png" alt="FraudLens Logo" width="150"/>
   
   <h1>🛡️ FraudLens</h1>
@@ -31,7 +30,6 @@ Chaque année, les fraudes par carte bancaire coûtent des milliards d'euros aux
 Le projet repose sur une **Architecture Lambda**, divisée en deux chemins qui fusionnent dans la couche Gold, organisée selon le modèle **Médaillon** (Bronze, Silver, Gold).
 
 <div align="center">
-  <!-- Remplace ce lien par le chemin de ton infographie une fois ajoutée dans docs/assets/ -->
   <img src="docs/assets/architecture.png" alt="Architecture FraudLens" width="800"/>
 </div>
 
@@ -59,21 +57,21 @@ FraudLens/
 ├── .env.example            # Variables d'environnement (Ne jamais commit le .env)
 ├── .gitignore              # Fichiers ignorés par Git
 ├── .python-version         # Version de Python requise
-├── docker-compose.yml      # Définition de l'infrastructure locale (Membre C)
+├── docker-compose.yml      # Définition de l'infrastructure locale
 ├── pyproject.toml          # Dépendances et configuration Python
 ├── requirements.txt        # Dépendances Python (pip)
 ├── uv.lock                 # Verrouillage des dépendances (uv)
 ├── README.md               # Documentation principale
 │
-├── dashboards/             # Exports Superset et Grafana (Membre C)
+├── dashboards/             # Exports Superset et Grafana
 ├── data/                   # Dataset local (ignoré par Git)
 ├── docs/                   # Schémas, rapports, contrats de données
 │   └── assets/             # Images (logo.png, architecture.png)
 ├── infrastructure/         # Fichiers de configuration Docker (init SQL, etc.)
-├── ingestion/              # Scripts Kafka & Debezium (Membre A)
-├── ml/                     # Notebooks et scripts Spark MLlib (Membre B)
+├── ingestion/              # Scripts Kafka & Debezium (CDC)
+├── ml/                     # Notebooks et scripts Spark MLlib
 ├── monitoring/metrics/     # Configuration des métriques Grafana/Prometheus
-├── orchestration/dags/     # DAGs Airflow (Membre C)
+├── orchestration/dags/     # DAGs Airflow
 ├── scripts/                # Scripts utilitaires divers
 ├── spark/                  # Jobs Spark (Batch, Streaming, Couches Delta)
 ├── src/bigdata/            # Code source principal (modules Python réutilisables)
