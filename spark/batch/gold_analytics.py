@@ -27,8 +27,9 @@ df.groupBy("channel").agg(count("*").alias("total_tx"), sum("is_fraud").alias("f
 # ==========================================
 print("Création de la table Gold : evolution_temporelle (par jour)...")
 
-# On extrait la DATE (année-mois-jour) au lieu de l'heure
-gold_temps = df.withColumn("jour", date_format(col("timestamp"), "yyyy-MM-dd")) \
+# On caste la colonne timestamp (String) en Timestamp, puis on extrait le jour
+gold_temps = df.withColumn("timestamp_ts", col("timestamp").cast("timestamp")) \
+    .withColumn("jour", date_format(col("timestamp_ts"), "yyyy-MM-dd")) \
     .groupBy("jour").agg(
         count("*").alias("total_transactions"),
         sum("is_fraud").alias("total_fraudes"),
