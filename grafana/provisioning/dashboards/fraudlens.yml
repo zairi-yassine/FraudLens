@@ -1,0 +1,18 @@
+# Grafana dashboard provisioning for FraudLens.
+# Place at: grafana/provisioning/dashboards/fraudlens.yml
+# The exported dashboard JSON goes next to it as fraudlens-realtime.json.
+# Grafana then loads it on every startup, including after
+# `docker compose down -v` and on a fresh clone.
+apiVersion: 1
+
+providers:
+  - name: FraudLens
+    orgId: 1
+    folder: FraudLens
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/provisioning/dashboards
+      foldersFromFilesStructure: false
