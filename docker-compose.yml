@@ -1,4 +1,3 @@
-
 # =====================================================
 # FRAUDLENS - CONFIGURATION DOCKER COMPOSE
 # =====================================================
@@ -15,6 +14,7 @@ x-airflow-common: &airflow-common
     - ./orchestration/dags:/opt/airflow/dags
     - ./spark:/opt/airflow/spark
     - ./logs:/opt/airflow/logs
+    - /var/run/docker.sock:/var/run/docker.sock
   user: "${AIRFLOW_UID:-50000}:0"
   depends_on:
     postgres:
@@ -38,6 +38,7 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/postgres:/docker-entrypoint-initdb.d
     command:
       - postgres
       - -c
@@ -72,6 +73,18 @@ services:
     volumes:
       - minio_data:/data
 
+  minio-init:
+    image: cgr.dev/chainguard/minio:latest
+    container_name: fraudlens_minio_init
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      sleep 5;
+      /usr/bin/mc alias set myminio http://minio:9000 minioadmin minioadmin;
+      /usr/bin/mc mb myminio/fraudlens --ignore-existing;
+      exit 0;
+      "
   # =====================================================
   # 3. ZOOKEEPER
   # =====================================================
@@ -102,11 +115,9 @@ services:
     environment:
       KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
-
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
       KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9092
       KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
-
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
@@ -129,20 +140,71 @@ services:
     environment:
       BOOTSTRAP_SERVERS: kafka:29092
       GROUP_ID: fraudlens-connect-cluster
-
       CONFIG_STORAGE_TOPIC: connect-configs
       OFFSET_STORAGE_TOPIC: connect-offsets
       STATUS_STORAGE_TOPIC: connect-status
-
       CONFIG_STORAGE_REPLICATION_FACTOR: 1
       OFFSET_STORAGE_REPLICATION_FACTOR: 1
       STATUS_STORAGE_REPLICATION_FACTOR: 1
-
       KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
       VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
-
       KEY_CONVERTER_SCHEMAS_ENABLE: "false"
       VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
+
+  # =====================================================
+  # 5.1 DEBEZIUM INIT - AUTO-REGISTER CUSTOMERS CONNECTOR
+  # =====================================================
+
+  debezium-init:
+    image: curlimages/curl:8.11.1
+    container_name: fraudlens_debezium_init
+    depends_on:
+      - kafka-connect
+    volumes:
+      - ./infrastructure/debezium/connectors:/connectors:ro
+    entrypoint: /bin/sh
+    command:
+      - -c
+      - |
+        echo "Waiting for Kafka Connect..."
+        until curl -sf http://kafka-connect:8083/connectors > /dev/null; do sleep 3; done
+        code=$$(curl -s -o /dev/null -w "%{http_code}" http://kafka-connect:8083/connectors/customers-connector/status)
+        if [ "$$code" = "200" ]; then echo "customers-connector already registered, nothing to do."; exit 0; fi
+        echo "Registering customers-connector..."
+        curl -sf -X POST -H "Content-Type: application/json" --data @/connectors/customers-connector.json http://kafka-connect:8083/connectors
+        echo "customers-connector registered."
+    restart: "no"
+
+  # =====================================================
+  # 5.2 DEBEZIUM UI
+  # =====================================================
+
+  debezium-ui:
+    image: quay.io/debezium/debezium-ui:latest
+    container_name: fraudlens_debezium_ui
+    ports:
+      - "8086:8080"
+    environment:
+      - KAFKA_CONNECT_URIS=http://kafka-connect:8083
+    depends_on:
+      - kafka-connect
+
+  # =====================================================
+  # 5.3 KAFKA UI
+  # =====================================================
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: fraudlens_kafka_ui
+    depends_on:
+      - kafka
+    ports:
+      - "8085:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: FraudLens-Local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181
+      DYNAMIC_CONFIG_ENABLED: 'true'
 
   # =====================================================
   # 6. SPARK MASTER
@@ -161,8 +223,10 @@ services:
       SPARK_RPC_ENCRYPTION_ENABLED: "no"
       SPARK_LOCAL_STORAGE_ENCRYPTION_ENABLED: "no"
       SPARK_SSL_ENABLED: "no"
-      HADOOP_USER_NAME : spark
-
+      HADOOP_USER_NAME: spark
+      SPARK_WORKER_MEMORY: 4G
+      SPARK_EXECUTOR_MEMORY: 4G
+      SPARK_DRIVER_MEMORY: 2G
     ports:
       - "8082:8080"
       - "7077:7077"
@@ -183,7 +247,7 @@ services:
     environment:
       SPARK_MODE: worker
       SPARK_MASTER_URL: spark://spark-master:7077
-      SPARK_WORKER_MEMORY: 2G
+      SPARK_WORKER_MEMORY: 4G
       SPARK_WORKER_CORES: 2
       SPARK_RPC_AUTHENTICATION_ENABLED: "no"
       SPARK_RPC_ENCRYPTION_ENABLED: "no"
@@ -193,6 +257,45 @@ services:
       - ./spark:/opt/bitnami/spark/jobs
     depends_on:
       - spark-master
+
+  # =====================================================
+  # 7.1 REALTIME STREAMING - KAFKA TO POSTGRES (GRAFANA)
+  # =====================================================
+
+  realtime-streaming:
+    build: ./spark
+    container_name: fraudlens_realtime_streaming
+    restart: unless-stopped
+    environment:
+      HADOOP_USER_NAME: spark
+      SPARK_RPC_AUTHENTICATION_ENABLED: "no"
+      SPARK_RPC_ENCRYPTION_ENABLED: "no"
+      SPARK_LOCAL_STORAGE_ENCRYPTION_ENABLED: "no"
+      SPARK_SSL_ENABLED: "no"
+    command: >
+      spark-submit --master spark://spark-master:7077
+      --packages org.postgresql:postgresql:42.6.0
+      /opt/fraudlens/spark/streaming/stream_to_postgres.py
+    volumes:
+      - ./spark:/opt/fraudlens/spark:ro
+    depends_on:
+      - kafka
+      - postgres
+      - spark-master
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.13.2
+    container_name: fraudlens_mlflow
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlruns:/mlflow/mlruns
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --default-artifact-root /mlflow/mlruns
 
   # =====================================================
   # 8. AIRFLOW INITIALIZATION
@@ -273,11 +376,40 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
     volumes:
       - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning
     depends_on:
       - postgres
 
   # =====================================================
-  # 12. SUPERSET
+  # 12. SUPERSET INIT - DB, ADMIN AND DASHBOARD IMPORT
+  # =====================================================
+
+  superset-init:
+    image: apache/superset:3.1.0
+    container_name: fraudlens_superset_init
+    environment:
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY}
+      SUPERSET_DATABASE_URI: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres/${POSTGRES_DB}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - superset_home:/app/superset_home
+      - ./superset/export:/export:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: /bin/sh
+    command:
+      - -c
+      - |
+        superset db upgrade
+        superset fab create-admin --username admin --firstname Superset --lastname Admin --email admin@fab.org --password admin || true
+        superset init
+        python3 -c "import os,zipfile; z=zipfile.ZipFile('/tmp/dashboard.zip','w'); [z.writestr(os.path.relpath(os.path.join(r,f),'/export'), open(os.path.join(r,f)).read().replace('$${POSTGRES_PASSWORD}', os.environ['POSTGRES_PASSWORD'])) for r,_,fs in os.walk('/export') for f in fs]; z.close()"
+        superset import-dashboards -p /tmp/dashboard.zip -u admin
+    restart: "no"
+
+  # =====================================================
+  # 13. SUPERSET
   # =====================================================
 
   superset:
@@ -289,9 +421,13 @@ services:
     environment:
       SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY}
       SUPERSET_DATABASE_URI: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres/${POSTGRES_DB}
+    volumes:
+      - superset_home:/app/superset_home
     depends_on:
       postgres:
         condition: service_healthy
+      superset-init:
+        condition: service_completed_successfully
     command:
       - /bin/sh
       - -c
@@ -314,3 +450,4 @@ volumes:
   postgres_data:
   minio_data:
   grafana_data:
+  superset_home:
