@@ -248,7 +248,7 @@ services:
       SPARK_MODE: worker
       SPARK_MASTER_URL: spark://spark-master:7077
       SPARK_WORKER_MEMORY: 4G
-      SPARK_WORKER_CORES: 2
+      SPARK_WORKER_CORES: 4
       SPARK_RPC_AUTHENTICATION_ENABLED: "no"
       SPARK_RPC_ENCRYPTION_ENABLED: "no"
       SPARK_LOCAL_STORAGE_ENCRYPTION_ENABLED: "no"
@@ -274,6 +274,7 @@ services:
       SPARK_SSL_ENABLED: "no"
     command: >
       spark-submit --master spark://spark-master:7077
+      --executor-cores 1 --total-executor-cores 1 --executor-memory 1g
       --packages org.postgresql:postgresql:42.6.0
       /opt/fraudlens/spark/streaming/stream_to_postgres.py
     volumes:
