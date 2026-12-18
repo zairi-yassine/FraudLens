@@ -279,9 +279,16 @@ services:
     volumes:
       - ./spark:/opt/fraudlens/spark:ro
     depends_on:
-      - kafka
-      - postgres
-      - spark-master
+      kafka:
+        condition: service_started
+      # J'attends que Postgres soit vraiment prêt, sinon le streaming
+      # démarre trop tôt et redémarre en boucle.
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_started
+      spark-master:
+        condition: service_started
 
   mlflow:
     image: ghcr.io/mlflow/mlflow:v2.13.2
