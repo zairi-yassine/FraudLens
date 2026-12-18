@@ -1,8 +1,10 @@
+<p align="center"><img src="docs/assets/logo.png" alt="Logo FraudLens" width="160"></p>
+
 # 🔎 FraudLens — Repérer la fraude bancaire, en direct et dans l'historique
 
 **Imaginez une banque qui reçoit des milliers de paiements par minute. FraudLens regarde chaque paiement dès son arrivée, dit s'il ressemble à une fraude, et garde en plus une vue d'ensemble : quels pays, quels canaux et quels clients concentrent la fraude.**
 
-![Comment FraudLens fonctionne, en une image](docs/assets/architecture.svg)
+![Comment FraudLens fonctionne, en une image](docs/assets/architecture.png)
 
 ---
 
