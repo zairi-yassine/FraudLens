@@ -1,4 +1,4 @@
-# =====================================================
+﻿# =====================================================
 # FRAUDLENS - CONFIGURATION DOCKER COMPOSE
 # =====================================================
 
@@ -248,7 +248,7 @@ services:
       SPARK_MODE: worker
       SPARK_MASTER_URL: spark://spark-master:7077
       SPARK_WORKER_MEMORY: 4G
-      SPARK_WORKER_CORES: 2
+      SPARK_WORKER_CORES: 4
       SPARK_RPC_AUTHENTICATION_ENABLED: "no"
       SPARK_RPC_ENCRYPTION_ENABLED: "no"
       SPARK_LOCAL_STORAGE_ENCRYPTION_ENABLED: "no"
@@ -274,14 +274,22 @@ services:
       SPARK_SSL_ENABLED: "no"
     command: >
       spark-submit --master spark://spark-master:7077
+      --executor-cores 1 --total-executor-cores 1 --executor-memory 1g
       --packages org.postgresql:postgresql:42.6.0
       /opt/fraudlens/spark/streaming/stream_to_postgres.py
     volumes:
       - ./spark:/opt/fraudlens/spark:ro
     depends_on:
-      - kafka
-      - postgres
-      - spark-master
+      kafka:
+        condition: service_started
+      # J'attends que Postgres soit vraiment prêt, sinon le streaming
+      # démarre trop tôt et redémarre en boucle.
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_started
+      spark-master:
+        condition: service_started
 
   mlflow:
     image: ghcr.io/mlflow/mlflow:v2.13.2
@@ -404,8 +412,8 @@ services:
         superset db upgrade
         superset fab create-admin --username admin --firstname Superset --lastname Admin --email admin@fab.org --password admin || true
         superset init
-        python3 -c "import os,zipfile; z=zipfile.ZipFile('/tmp/dashboard.zip','w'); [z.writestr(os.path.relpath(os.path.join(r,f),'/export'), open(os.path.join(r,f)).read().replace('$${POSTGRES_PASSWORD}', os.environ['POSTGRES_PASSWORD'])) for r,_,fs in os.walk('/export') for f in fs]; z.close()"
-        superset import-dashboards -p /tmp/dashboard.zip -u admin
+        python3 -c 'import os,shutil; shutil.rmtree("/tmp/export",ignore_errors=True); shutil.copytree("/export","/tmp/export"); [(lambda s,p: open(p,"w").write(s.replace("$${POSTGRES_PASSWORD}",os.environ["POSTGRES_PASSWORD"])))(open(p).read(),p) for r,_,fs in os.walk("/tmp/export") for f in fs for p in [os.path.join(r,f)]]'
+        superset import-directory /tmp/export --overwrite --force
     restart: "no"
 
   # =====================================================

@@ -109,7 +109,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT\r\n  date_trunc('second', timestamp::timestamp)::timestamp AS \"time\",\r\n  count(*) AS \"fraudes\"\r\nFROM transactions_realtime\r\nWHERE is_fraud = 1\r\nGROUP BY 1\r\nORDER BY 1",
+          "rawSql": "SELECT\n  date_trunc('second', timestamp::timestamp)::timestamp AS \"time\",\n  count(*) AS \"fraudes_prédites\"\nFROM fraud_predictions\nWHERE prediction = 1\nGROUP BY 1\nORDER BY 1",
           "refId": "A",
           "sql": {
             "columns": [
@@ -130,7 +130,7 @@
           }
         }
       ],
-      "title": "Pics de Fraude (Temps Réel)",
+      "title": "Pics de Fraude (prédites)",
       "type": "timeseries"
     },
     {
@@ -303,7 +303,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT count(*) AS \"fraudes_detectees\"\r\nFROM transactions_realtime\r\nWHERE is_fraud = 1",
+          "rawSql": "SELECT count(*) AS \"fraudes_prédites\"\nFROM fraud_predictions\nWHERE prediction = 1",
           "refId": "A",
           "sql": {
             "columns": [
@@ -324,7 +324,7 @@
           }
         }
       ],
-      "title": "Total Fraudes",
+      "title": "Total Fraudes (prédites)",
       "type": "stat"
     }
   ],

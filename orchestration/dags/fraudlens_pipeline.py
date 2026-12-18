@@ -56,7 +56,15 @@ default_args = {
 
 def spark_task(task_id, script, packages=None, streaming=False):
     """Build a DockerOperator running one Spark job from the jobs folder."""
-    submit = ["spark-submit", "--master", SPARK_MASTER]
+    # Je limite chaque job a 1 core, sinon le premier job prend
+    # tous les cores du worker et les autres attendent sans rien ecrire.
+    submit = [
+        "spark-submit",
+        "--master", SPARK_MASTER,
+        "--executor-cores", "1",
+        "--total-executor-cores", "1",
+        "--executor-memory", "1g",
+    ]
     if packages:
         submit += ["--packages", packages]
     submit.append(f"{JOBS_DIR}/{script}")
