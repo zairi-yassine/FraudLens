@@ -5,9 +5,9 @@ datasources:
     uid: fraudlens-postgres
     type: postgres
     url: postgres:5432
-    user: admin
+    user: $__env{POSTGRES_USER}
     secureJsonData:
-      password: adminpassword
+      password: $__env{POSTGRES_PASSWORD}
     jsonData:
       database: fraudlens
       sslmode: 'disable'
