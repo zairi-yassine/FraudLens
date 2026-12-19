@@ -135,6 +135,9 @@ Test complet du **18 décembre 2026**, en repartant de zéro (volumes Docker vid
 
 Prérequis : Docker. Aucun fichier `.env` n'est nécessaire pour la démo
 (valeurs de développement par défaut ; voir `.env.example` pour personnaliser).
+Sur une autre machine que celle de démonstration, définir
+`FRAUDLENS_HOST_SPARK_PATH` dans `.env` avec le chemin réel du dossier
+`spark/` du clone (Airflow le monte dans ses tâches Spark).
 
 Le dataset complet est inclus dans le dépôt : les transactions dans
 `data/raw/transactions.csv` et les clients dans

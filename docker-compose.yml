@@ -15,7 +15,7 @@ x-airflow-common: &airflow-common
     POSTGRES_DB: ${POSTGRES_DB:-fraudlens}
     MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
     MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
-    FRAUDLENS_HOST_SPARK_PATH: ${FRAUDLENS_HOST_SPARK_PATH:-}
+    FRAUDLENS_HOST_SPARK_PATH: ${FRAUDLENS_HOST_SPARK_PATH:-C:/Users/Lenovo/Desktop/5IA-DATA/Projets/FraudLens/spark}
   volumes:
     - ./orchestration/dags:/opt/airflow/dags
     - ./spark:/opt/airflow/spark

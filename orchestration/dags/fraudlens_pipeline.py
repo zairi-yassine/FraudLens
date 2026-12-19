@@ -35,9 +35,10 @@ from airflow.models.baseoperator import chain
 from airflow.providers.docker.operators.docker import DockerOperator
 from docker.types import Mount
 
-SPARK_HOST_PATH = os.environ.get(
-    "FRAUDLENS_HOST_SPARK_PATH",
-    "C:/Users/Lenovo/Desktop/5IA-DATA/Projets/FraudLens/spark",
+# Je traite une variable vide comme absente : docker-compose peut la
+# transmettre vide, et un Mount bind avec source vide fait echouer Docker.
+SPARK_HOST_PATH = os.environ.get("FRAUDLENS_HOST_SPARK_PATH") or (
+    "C:/Users/Lenovo/Desktop/5IA-DATA/Projets/FraudLens/spark"
 )
 SPARK_IMAGE = os.environ.get("FRAUDLENS_SPARK_IMAGE", "fraudlens-spark-master:latest")
 NETWORK = os.environ.get("FRAUDLENS_NETWORK", "fraudlens_default")
