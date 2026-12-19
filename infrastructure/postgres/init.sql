@@ -14,3 +14,23 @@ CREATE TABLE IF NOT EXISTS customers (
 COPY customers(customer_id, full_name, date_of_birth, country, city, risk_segment, joined_on)
 FROM '/docker-entrypoint-initdb.d/customers.csv'
 DELIMITER ',' CSV HEADER;
+
+-- 3. Tables temps reel vides des le depart.
+-- Sans elles, Grafana affiche "fraud_predictions does not exist" avant la
+-- premiere prediction. Spark ecrit dedans en JDBC (mode append), donc les
+-- colonnes doivent correspondre exactement a stream_to_postgres.py.
+CREATE TABLE IF NOT EXISTS transactions_realtime (
+    transaction_id TEXT,
+    amount DOUBLE PRECISION,
+    is_fraud INTEGER,
+    timestamp TEXT
+);
+
+CREATE TABLE IF NOT EXISTS fraud_predictions (
+    transaction_id TEXT,
+    timestamp TEXT,
+    amount DOUBLE PRECISION,
+    fraud_probability DOUBLE PRECISION,
+    prediction INTEGER,
+    model_loaded_at TEXT
+);

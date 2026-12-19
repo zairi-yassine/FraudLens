@@ -1,3 +1,4 @@
+import os
 import time
 from datetime import datetime, timezone
 
@@ -14,8 +15,8 @@ MODEL_PATH = "s3a://fraudlens/models/fraud_model"
 spark = SparkSession.builder \
     .appName("FraudLens-Realtime-Scoring") \
     .config("spark.hadoop.fs.s3a.endpoint", "http://minio:9000") \
-    .config("spark.hadoop.fs.s3a.access.key", "minioadmin") \
-    .config("spark.hadoop.fs.s3a.secret.key", "minioadmin") \
+    .config("spark.hadoop.fs.s3a.access.key", os.environ.get("MINIO_ROOT_USER", "minioadmin")) \
+    .config("spark.hadoop.fs.s3a.secret.key", os.environ.get("MINIO_ROOT_PASSWORD", "minioadmin")) \
     .config("spark.hadoop.fs.s3a.path.style.access", "true") \
     .config("spark.hadoop.fs.s3a.impl", "org.apache.hadoop.fs.s3a.S3AFileSystem") \
     .getOrCreate()
@@ -86,8 +87,8 @@ def write_to_postgres(batch_df, table):
         .format("jdbc") \
         .option("url", "jdbc:postgresql://postgres:5432/fraudlens") \
         .option("dbtable", table) \
-        .option("user", "admin") \
-        .option("password", "adminpassword") \
+        .option("user", os.environ.get("POSTGRES_USER", "admin")) \
+        .option("password", os.environ.get("POSTGRES_PASSWORD", "adminpassword")) \
         .option("driver", "org.postgresql.Driver") \
         .mode("append") \
         .save()

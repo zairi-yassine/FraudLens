@@ -1,4 +1,4 @@
-﻿# =====================================================
+# =====================================================
 # FRAUDLENS - CONFIGURATION DOCKER COMPOSE
 # =====================================================
 
@@ -6,10 +6,16 @@ x-airflow-common: &airflow-common
   image: apache/airflow:2.8.1
   environment: &airflow-common-env
     AIRFLOW__CORE__EXECUTOR: LocalExecutor
-    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres/${POSTGRES_DB}
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-adminpassword}@postgres/${POSTGRES_DB:-fraudlens}
     AIRFLOW__CORE__FERNET_KEY: ''
     AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
     AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+    POSTGRES_USER: ${POSTGRES_USER:-admin}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-adminpassword}
+    POSTGRES_DB: ${POSTGRES_DB:-fraudlens}
+    MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+    MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    FRAUDLENS_HOST_SPARK_PATH: ${FRAUDLENS_HOST_SPARK_PATH:-C:/Users/Lenovo/Desktop/5IA-DATA/Projets/FraudLens/spark}
   volumes:
     - ./orchestration/dags:/opt/airflow/dags
     - ./spark:/opt/airflow/spark
@@ -31,9 +37,9 @@ services:
     container_name: fraudlens_postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-adminpassword}
+      POSTGRES_DB: ${POSTGRES_DB:-fraudlens}
     ports:
       - "5432:5432"
     volumes:
@@ -50,7 +56,7 @@ services:
     healthcheck:
       test:
         - CMD-SHELL
-        - pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}
+        - pg_isready -U ${POSTGRES_USER:-admin} -d ${POSTGRES_DB:-fraudlens}
       interval: 5s
       timeout: 5s
       retries: 10
@@ -67,8 +73,8 @@ services:
       - "9000:9000"
       - "9001:9001"
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
     command: server /data --console-address ":9001"
     volumes:
       - minio_data:/data
@@ -81,7 +87,7 @@ services:
     entrypoint: >
       /bin/sh -c "
       sleep 5;
-      /usr/bin/mc alias set myminio http://minio:9000 minioadmin minioadmin;
+      /usr/bin/mc alias set myminio http://minio:9000 $${MINIO_ROOT_USER:-minioadmin} $${MINIO_ROOT_PASSWORD:-minioadmin};
       /usr/bin/mc mb myminio/fraudlens --ignore-existing;
       exit 0;
       "
@@ -160,6 +166,10 @@ services:
     container_name: fraudlens_debezium_init
     depends_on:
       - kafka-connect
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-adminpassword}
+      POSTGRES_DB: ${POSTGRES_DB:-fraudlens}
     volumes:
       - ./infrastructure/debezium/connectors:/connectors:ro
     entrypoint: /bin/sh
@@ -171,7 +181,8 @@ services:
         code=$$(curl -s -o /dev/null -w "%{http_code}" http://kafka-connect:8083/connectors/customers-connector/status)
         if [ "$$code" = "200" ]; then echo "customers-connector already registered, nothing to do."; exit 0; fi
         echo "Registering customers-connector..."
-        curl -sf -X POST -H "Content-Type: application/json" --data @/connectors/customers-connector.json http://kafka-connect:8083/connectors
+        sed -e "s/__POSTGRES_USER__/$POSTGRES_USER/g" -e "s/__POSTGRES_PASSWORD__/$POSTGRES_PASSWORD/g" -e "s/__POSTGRES_DB__/$POSTGRES_DB/g" /connectors/customers-connector.json > /tmp/connector.json
+        curl -sf -X POST -H "Content-Type: application/json" --data @/tmp/connector.json http://kafka-connect:8083/connectors
         echo "customers-connector registered."
     restart: "no"
 
@@ -268,6 +279,11 @@ services:
     restart: unless-stopped
     environment:
       HADOOP_USER_NAME: spark
+      POSTGRES_USER: ${POSTGRES_USER:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-adminpassword}
+      POSTGRES_DB: ${POSTGRES_DB:-fraudlens}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
       SPARK_RPC_AUTHENTICATION_ENABLED: "no"
       SPARK_RPC_ENCRYPTION_ENABLED: "no"
       SPARK_LOCAL_STORAGE_ENCRYPTION_ENABLED: "no"
@@ -318,16 +334,16 @@ services:
       - |
         airflow db migrate &&
         (airflow users create \
-          --username "$${AIRFLOW_ADMIN_USER}" \
-          --password "$${AIRFLOW_ADMIN_PASSWORD}" \
+          --username "$${AIRFLOW_ADMIN_USER:-admin}" \
+          --password "$${AIRFLOW_ADMIN_PASSWORD:-admin}" \
           --firstname Admin \
           --lastname FraudLens \
           --role Admin \
           --email admin@fraudlens.com || true)
     environment:
       <<: *airflow-common-env
-      AIRFLOW_ADMIN_USER: ${AIRFLOW_ADMIN_USER}
-      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD}
+      AIRFLOW_ADMIN_USER: ${AIRFLOW_ADMIN_USER:-admin}
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-admin}
     restart: "no"
 
   # =====================================================
@@ -381,6 +397,9 @@ services:
       - "3000:3000"
     environment:
       GF_SECURITY_ADMIN_USER: admin
+      POSTGRES_USER: ${POSTGRES_USER:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-adminpassword}
+      POSTGRES_DB: ${POSTGRES_DB:-fraudlens}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
     volumes:
       - grafana_data:/var/lib/grafana
@@ -396,9 +415,9 @@ services:
     image: apache/superset:3.1.0
     container_name: fraudlens_superset_init
     environment:
-      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY}
-      SUPERSET_DATABASE_URI: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres/${POSTGRES_DB}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:-fraudlens-dev-secret-change-me}
+      SUPERSET_DATABASE_URI: postgresql://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-adminpassword}@postgres/${POSTGRES_DB:-fraudlens}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-adminpassword}
     volumes:
       - superset_home:/app/superset_home
       - ./superset/export:/export:ro
@@ -412,7 +431,7 @@ services:
         superset db upgrade
         superset fab create-admin --username admin --firstname Superset --lastname Admin --email admin@fab.org --password admin || true
         superset init
-        python3 -c 'import os,shutil; shutil.rmtree("/tmp/export",ignore_errors=True); shutil.copytree("/export","/tmp/export"); [(lambda s,p: open(p,"w").write(s.replace("$${POSTGRES_PASSWORD}",os.environ["POSTGRES_PASSWORD"])))(open(p).read(),p) for r,_,fs in os.walk("/tmp/export") for f in fs for p in [os.path.join(r,f)]]'
+        python3 -c 'import os,shutil; shutil.rmtree("/tmp/export",ignore_errors=True); shutil.copytree("/export","/tmp/export"); [(lambda s,p: open(p,"w").write(s.replace("$${POSTGRES_PASSWORD:-adminpassword}",os.environ["POSTGRES_PASSWORD"])))(open(p).read(),p) for r,_,fs in os.walk("/tmp/export") for f in fs for p in [os.path.join(r,f)]]'
         superset import-directory /tmp/export --overwrite --force
     restart: "no"
 
@@ -427,8 +446,8 @@ services:
     ports:
       - "8088:8088"
     environment:
-      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY}
-      SUPERSET_DATABASE_URI: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres/${POSTGRES_DB}
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:-fraudlens-dev-secret-change-me}
+      SUPERSET_DATABASE_URI: postgresql://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-adminpassword}@postgres/${POSTGRES_DB:-fraudlens}
     volumes:
       - superset_home:/app/superset_home
     depends_on:

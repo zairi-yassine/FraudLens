@@ -35,9 +35,10 @@ from airflow.models.baseoperator import chain
 from airflow.providers.docker.operators.docker import DockerOperator
 from docker.types import Mount
 
-SPARK_HOST_PATH = os.environ.get(
-    "FRAUDLENS_HOST_SPARK_PATH",
-    "C:/Users/Lenovo/Desktop/5IA-DATA/Projets/FraudLens/spark",
+# Je traite une variable vide comme absente : docker-compose peut la
+# transmettre vide, et un Mount bind avec source vide fait echouer Docker.
+SPARK_HOST_PATH = os.environ.get("FRAUDLENS_HOST_SPARK_PATH") or (
+    "C:/Users/Lenovo/Desktop/5IA-DATA/Projets/FraudLens/spark"
 )
 SPARK_IMAGE = os.environ.get("FRAUDLENS_SPARK_IMAGE", "fraudlens-spark-master:latest")
 NETWORK = os.environ.get("FRAUDLENS_NETWORK", "fraudlens_default")
@@ -92,7 +93,14 @@ def spark_task(task_id, script, packages=None, streaming=False):
         docker_url="unix://var/run/docker.sock",
         network_mode=NETWORK,
         mount_tmp_dir=False,
-        environment={"HADOOP_USER_NAME": "spark"},
+        environment={
+            "HADOOP_USER_NAME": "spark",
+            "POSTGRES_USER": os.environ.get("POSTGRES_USER", "admin"),
+            "POSTGRES_PASSWORD": os.environ.get("POSTGRES_PASSWORD", "adminpassword"),
+            "POSTGRES_DB": os.environ.get("POSTGRES_DB", "fraudlens"),
+            "MINIO_ROOT_USER": os.environ.get("MINIO_ROOT_USER", "minioadmin"),
+            "MINIO_ROOT_PASSWORD": os.environ.get("MINIO_ROOT_PASSWORD", "minioadmin"),
+        },
         mounts=[
             Mount(source=SPARK_HOST_PATH, target=JOBS_DIR, type="bind", read_only=True)
         ],

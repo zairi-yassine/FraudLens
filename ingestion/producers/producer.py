@@ -9,13 +9,20 @@ KAFKA_BOOTSTRAP = "localhost:9092"
 TOPIC = "transactions_topic"
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-CSV_PATH = os.path.join(BASE_DIR, "data", "raw", "transactions.csv")
+# Le dataset complet est inclus dans le depot (data/raw/transactions.csv).
+# TRANSACTIONS_CSV permet de forcer un autre chemin si besoin.
+CSV_PATH = os.environ.get(
+    "TRANSACTIONS_CSV",
+    os.path.join(BASE_DIR, "data", "raw", "transactions.csv"),
+)
 
 producer = Producer({'bootstrap.servers': KAFKA_BOOTSTRAP})
 
 def main():
     if not os.path.exists(CSV_PATH):
         print(f"Fichier introuvable : {CSV_PATH}")
+        print("Le dataset complet doit etre dans data/raw/transactions.csv "
+              "(ou pointez TRANSACTIONS_CSV dessus).")
         return
 
     # AJOUT IMPORTANT : sep=';' car mon fichier utilise des points-virgules

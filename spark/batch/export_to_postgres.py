@@ -1,10 +1,11 @@
+import os
 from pyspark.sql import SparkSession
 
 spark = SparkSession.builder \
     .appName("Export-Gold-Postgres") \
     .config("spark.hadoop.fs.s3a.endpoint", "http://minio:9000") \
-    .config("spark.hadoop.fs.s3a.access.key", "minioadmin") \
-    .config("spark.hadoop.fs.s3a.secret.key", "minioadmin") \
+    .config("spark.hadoop.fs.s3a.access.key", os.environ.get("MINIO_ROOT_USER", "minioadmin")) \
+    .config("spark.hadoop.fs.s3a.secret.key", os.environ.get("MINIO_ROOT_PASSWORD", "minioadmin")) \
     .config("spark.hadoop.fs.s3a.path.style.access", "true") \
     .config("spark.hadoop.fs.s3a.impl", "org.apache.hadoop.fs.s3a.S3AFileSystem") \
     .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension") \
@@ -14,8 +15,8 @@ spark = SparkSession.builder \
 # Configuration JDBC
 jdbc_url = "jdbc:postgresql://postgres:5432/fraudlens"
 properties = {
-    "user": "admin",
-    "password": "adminpassword",
+    "user": os.environ.get("POSTGRES_USER", "admin"),
+    "password": os.environ.get("POSTGRES_PASSWORD", "adminpassword"),
     "driver": "org.postgresql.Driver"
 }
 

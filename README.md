@@ -133,7 +133,18 @@ Test complet du **18 décembre 2026**, en repartant de zéro (volumes Docker vid
 
 ## ▶️ Lancer le projet
 
-Prérequis : Docker, et le fichier de données `data/raw/transactions.csv`.
+Prérequis : Docker. Aucun fichier `.env` n'est nécessaire pour la démo
+(valeurs de développement par défaut ; voir `.env.example` pour personnaliser).
+Sur une autre machine que celle de démonstration, définir
+`FRAUDLENS_HOST_SPARK_PATH` dans `.env` avec le chemin réel du dossier
+`spark/` du clone (Airflow le monte dans ses tâches Spark).
+
+Le dataset complet est inclus dans le dépôt : les transactions dans
+`data/raw/transactions.csv` et les clients dans
+`infrastructure/postgres/customers.csv` (chargés dans PostgreSQL au premier
+démarrage, puis suivis par Debezium). Un clone frais contient donc tout ce
+qu'il faut : `docker compose up -d`, puis le producer, puis le DAG.
+`TRANSACTIONS_CSV` permet de pointer le producer sur un autre fichier.
 
 ```powershell
 # 1. Tout démarrer (Kafka, Spark, Airflow, MinIO, Grafana, Superset, MLflow…)
