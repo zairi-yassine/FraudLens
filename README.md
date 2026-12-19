@@ -136,12 +136,12 @@ Test complet du **18 décembre 2026**, en repartant de zéro (volumes Docker vid
 Prérequis : Docker. Aucun fichier `.env` n'est nécessaire pour la démo
 (valeurs de développement par défaut ; voir `.env.example` pour personnaliser).
 
-Le dépôt contient un échantillon synthétique
-`data/raw/transactions_sample.csv` (10 000 transactions) : sur un clone frais,
-le producer l'utilise automatiquement. Si vous avez le dataset complet,
-placez-le dans `data/raw/transactions.csv` (ou pointez `TRANSACTIONS_CSV`
-dessus) et il sera préféré. L'échantillon peut être régénéré avec
-`python scripts/generate_transactions_sample.py`.
+Le dataset complet est inclus dans le dépôt : les transactions dans
+`data/raw/transactions.csv` et les clients dans
+`infrastructure/postgres/customers.csv` (chargés dans PostgreSQL au premier
+démarrage, puis suivis par Debezium). Un clone frais contient donc tout ce
+qu'il faut : `docker compose up -d`, puis le producer, puis le DAG.
+`TRANSACTIONS_CSV` permet de pointer le producer sur un autre fichier.
 
 ```powershell
 # 1. Tout démarrer (Kafka, Spark, Airflow, MinIO, Grafana, Superset, MLflow…)
