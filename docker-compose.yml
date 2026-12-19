@@ -181,7 +181,7 @@ services:
         code=$$(curl -s -o /dev/null -w "%{http_code}" http://kafka-connect:8083/connectors/customers-connector/status)
         if [ "$$code" = "200" ]; then echo "customers-connector already registered, nothing to do."; exit 0; fi
         echo "Registering customers-connector..."
-        sed -e "s/__POSTGRES_USER__/$POSTGRES_USER/g" -e "s/__POSTGRES_PASSWORD__/$POSTGRES_PASSWORD/g" -e "s/__POSTGRES_DB__/$POSTGRES_DB/g" /connectors/customers-connector.json > /tmp/connector.json
+        sed -e "s/__POSTGRES_USER__/$$POSTGRES_USER/g" -e "s/__POSTGRES_PASSWORD__/$$POSTGRES_PASSWORD/g" -e "s/__POSTGRES_DB__/$$POSTGRES_DB/g" /connectors/customers-connector.json > /tmp/connector.json
         curl -sf -X POST -H "Content-Type: application/json" --data @/tmp/connector.json http://kafka-connect:8083/connectors
         echo "customers-connector registered."
     restart: "no"
@@ -431,7 +431,7 @@ services:
         superset db upgrade
         superset fab create-admin --username admin --firstname Superset --lastname Admin --email admin@fab.org --password admin || true
         superset init
-        python3 -c 'import os,shutil; shutil.rmtree("/tmp/export",ignore_errors=True); shutil.copytree("/export","/tmp/export"); [(lambda s,p: open(p,"w").write(s.replace("$${POSTGRES_PASSWORD:-adminpassword}",os.environ["POSTGRES_PASSWORD"])))(open(p).read(),p) for r,_,fs in os.walk("/tmp/export") for f in fs for p in [os.path.join(r,f)]]'
+        python3 -c 'import os,shutil; shutil.rmtree("/tmp/export",ignore_errors=True); shutil.copytree("/export","/tmp/export"); [(lambda s,p: open(p,"w").write(s.replace("$${POSTGRES_PASSWORD}",os.environ["POSTGRES_PASSWORD"])))(open(p).read(),p) for r,_,fs in os.walk("/tmp/export") for f in fs for p in [os.path.join(r,f)]]'
         superset import-directory /tmp/export --overwrite --force
     restart: "no"
 
