@@ -9,7 +9,16 @@ KAFKA_BOOTSTRAP = "localhost:9092"
 TOPIC = "transactions_topic"
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-CSV_PATH = os.path.join(BASE_DIR, "data", "raw", "transactions.csv")
+# Je cherche le dataset complet d'abord ; sur un clone frais il n'existe pas
+# (il est ignore par Git), donc je retombe sur l'echantillon commite.
+# TRANSACTIONS_CSV permet de forcer un autre chemin.
+CSV_PATH = os.environ.get(
+    "TRANSACTIONS_CSV",
+    os.path.join(BASE_DIR, "data", "raw", "transactions.csv"),
+)
+SAMPLE_CSV_PATH = os.path.join(BASE_DIR, "data", "raw", "transactions_sample.csv")
+if not os.path.exists(CSV_PATH) and os.path.exists(SAMPLE_CSV_PATH):
+    CSV_PATH = SAMPLE_CSV_PATH
 
 producer = Producer({'bootstrap.servers': KAFKA_BOOTSTRAP})
 

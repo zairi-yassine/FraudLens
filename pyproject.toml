@@ -1,7 +1,7 @@
 [project]
 name = "bigdata"
 version = "0.1.0"
-description = "Add your description here"
+description = "FraudLens - plateforme Big Data de detection de fraude en temps reel"
 readme = "README.md"
 authors = [
     { name = "calibob", email = "yassinezairi242@gmail.com" }
@@ -12,7 +12,6 @@ dependencies = [
     "delta>=0.4.2",
     "faker>=40.69.0",
     "pandas>=3.1.2",
-    "pathlib>=1.0.1",
     "psycopg2-binary>=2.9.13",
     "pyspark>=4.3.0",
 ]

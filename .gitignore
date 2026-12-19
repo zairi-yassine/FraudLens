@@ -246,6 +246,7 @@ __marimo__/
 data/raw/*
 data/processed/*
 !data/raw/.gitkeep
+!data/raw/transactions_sample.csv
 !data/processed/.gitkeep
 
 # ML artifacts

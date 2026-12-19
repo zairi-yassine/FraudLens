@@ -133,7 +133,15 @@ Test complet du **18 décembre 2026**, en repartant de zéro (volumes Docker vid
 
 ## ▶️ Lancer le projet
 
-Prérequis : Docker, et le fichier de données `data/raw/transactions.csv`.
+Prérequis : Docker. Aucun fichier `.env` n'est nécessaire pour la démo
+(valeurs de développement par défaut ; voir `.env.example` pour personnaliser).
+
+Le dépôt contient un échantillon synthétique
+`data/raw/transactions_sample.csv` (10 000 transactions) : sur un clone frais,
+le producer l'utilise automatiquement. Si vous avez le dataset complet,
+placez-le dans `data/raw/transactions.csv` (ou pointez `TRANSACTIONS_CSV`
+dessus) et il sera préféré. L'échantillon peut être régénéré avec
+`python scripts/generate_transactions_sample.py`.
 
 ```powershell
 # 1. Tout démarrer (Kafka, Spark, Airflow, MinIO, Grafana, Superset, MLflow…)

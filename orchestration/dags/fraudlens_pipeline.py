@@ -92,7 +92,14 @@ def spark_task(task_id, script, packages=None, streaming=False):
         docker_url="unix://var/run/docker.sock",
         network_mode=NETWORK,
         mount_tmp_dir=False,
-        environment={"HADOOP_USER_NAME": "spark"},
+        environment={
+            "HADOOP_USER_NAME": "spark",
+            "POSTGRES_USER": os.environ.get("POSTGRES_USER", "admin"),
+            "POSTGRES_PASSWORD": os.environ.get("POSTGRES_PASSWORD", "adminpassword"),
+            "POSTGRES_DB": os.environ.get("POSTGRES_DB", "fraudlens"),
+            "MINIO_ROOT_USER": os.environ.get("MINIO_ROOT_USER", "minioadmin"),
+            "MINIO_ROOT_PASSWORD": os.environ.get("MINIO_ROOT_PASSWORD", "minioadmin"),
+        },
         mounts=[
             Mount(source=SPARK_HOST_PATH, target=JOBS_DIR, type="bind", read_only=True)
         ],
