@@ -6,7 +6,7 @@
 
 ![Comment FraudLens fonctionne, en une image](docs/assets/architecture.png)
 
-> 🗺️ **Version interactive :** [architecture complète en HTML](docs/architecture-archify.html) — téléchargez le fichier et ouvrez-le dans un navigateur pour explorer chaque composant et chaque flux.
+> 🗺️ **Version interactive :** [explorer l'architecture en ligne](https://zairi-yassine.github.io/FraudLens/architecture-archify.html) — cliquez pour ouvrir le diagramme interactif dans le navigateur.
 
 ---
 
